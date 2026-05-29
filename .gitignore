@@ -1,0 +1,27 @@
+.env
+.env.*
+!.env.example
+
+# Downloaded game/runtime state
+game/
+logs/
+mods/
+savegame/
+steam-client/
+steamcmd-config/
+proton/
+proton_pfx/
+wineprefix/
+backups/
+
+# Local-only scratch/state
+.antigravitycli/
+ACTIVE_CONTEXT.md
+
+# Experimental/private binaries from local development
+steamclient64-stub.dll
+steamclient_stub.so
+
+# Editor and OS noise
+.DS_Store
+Thumbs.db

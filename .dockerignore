@@ -1,0 +1,24 @@
+.git
+.env
+.env.*
+
+# Runtime volumes
+backups/
+game/
+logs/
+mods/
+proton/
+proton_pfx/
+savegame/
+steam-client/
+steamcmd-config/
+wineprefix/
+
+# Local-only files
+.antigravitycli/
+ACTIVE_CONTEXT.md
+*.log
+
+# Experimental/private binaries not used by the public image
+steamclient64-stub.dll
+steamclient_stub.so
