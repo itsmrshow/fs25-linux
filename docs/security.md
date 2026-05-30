@@ -13,7 +13,7 @@ Do not commit:
 - `proton/`
 - `proton_pfx/`
 - `logs/`
-- `backups/`
+- `backup/`
 
 These paths are ignored by `.gitignore`.
 

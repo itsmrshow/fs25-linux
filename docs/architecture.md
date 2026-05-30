@@ -8,10 +8,27 @@ The container starts:
 2. x11vnc for interactive Steam login
 3. Linux Steam GUI client
 4. FS25 Dedicated Server Web UI, `dedicatedServer.exe`
-5. FS25 game server, `FarmingSimulator2025Game.exe -server`
 
-The Web UI process is not the game server. A healthy setup has both
-`dedicatedServer.exe` and `FarmingSimulator2025Game.exe -server`.
+The startup script launches only `dedicatedServer.exe`. The game server,
+`FarmingSimulator2025Game.exe -server`, is spawned by the Web UI when an admin
+loads a savegame from the Web UI panel.
+
+A healthy running session has both processes:
+
+```bash
+docker exec fs25-linux ps -ef | grep -E 'dedicatedServer|FarmingSimulator2025Game' | grep -v grep
+```
+
+## Savegame Handling
+
+On startup, `run-server.sh` copies each `savegameN/` directory from the host
+volume (`/data/savegame`) into the Proton Wine prefix
+(`~/.../My Games/FarmingSimulator2025/`). The game reads and writes saves in
+the Wine prefix during its lifetime.
+
+On clean shutdown (SIGTERM/SIGINT), the script syncs modified saves back to the
+host volume. Back up regularly with `./fs25ctl.sh backup` — a hard kill
+(SIGKILL, OOM) will bypass the sync.
 
 ## Proton and Steam Bridge
 

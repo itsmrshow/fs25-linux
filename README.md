@@ -92,7 +92,7 @@ These folders are intentionally ignored by git:
 | `savegame/` | Dedicated server configs and saves |
 | `mods/` | FS25 mod zip files |
 | `logs/` | Local logs and diagnostics |
-| `backups/` | Backup archives from `fs25ctl.sh backup` |
+| `backup/` | Backup archives from `fs25ctl.sh backup` |
 
 ## Licensing and Boundaries
 

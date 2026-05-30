@@ -40,7 +40,7 @@ The FS25 web panel binds inside Wine. Startup script runs `tcp-forward.py` to fo
 ### Key file roles
 - `entrypoint.sh` — container dispatcher: `init`, `steamcmd-download`, `server` (default), `shell`
 - `scripts/init-proton.sh` — downloads GE-Proton, restores steamclient64.dll, forces prefix refresh
-- `scripts/run-server.sh` — sets up display, Steam symlinks, VNC, mod/savegame links, launches dedicatedServer.exe
+- `scripts/run-server.sh` — sets up display, Steam symlinks, VNC, mod symlinks, copies savegames into Wine prefix on start and syncs them back to host volume on clean shutdown, launches dedicatedServer.exe
 - `scripts/steamcmd-download.sh` — runs SteamCMD to download/update FS25
 - `fs25ctl.sh` — operator wrapper: init, build, up, down, restart, logs, shell, update, validate, verify, backup
 - `preseed.sh` — one-time SteamCMD credential/token setup
