@@ -74,13 +74,44 @@ mkdir -p "$MY_GAMES_DIR/dedicated_server"
 rm -rf "$MY_GAMES_DIR/mods"
 ln -s "$FS25_MODS_DIR" "$MY_GAMES_DIR/mods"
 
-# Savegame dirs
+# Savegame dirs — use real directories, not symlinks.
+# FS25's save flow is: backup old save → write to tempsavegame → rename(tempsavegame, savegame1).
+# If savegame1 is a symlink, that final rename fails with ENOTDIR on Linux.
+# Priority: keep existing Wine-prefix data (live session) over host-volume seed.
+sync_saves_to_host() {
+    log "syncing saves to host volume"
+    shopt -s nullglob
+    for wine_save in "$MY_GAMES_DIR"/savegame[0-9]* ; do
+        [[ -d "$wine_save" && ! -L "$wine_save" ]] || continue
+        name="$(basename "$wine_save")"
+        [[ "$name" =~ ^savegame[0-9]+$ ]] || continue
+        [[ -n "$(ls -A "$wine_save" 2>/dev/null)" ]] || continue
+        host_save="$FS25_SAVEGAME_DIR/$name"
+        rm -rf "$host_save"
+        mkdir -p "$host_save"
+        cp -a "$wine_save/." "$host_save/" 2>/dev/null || true
+        log "synced $name to host volume"
+    done
+    shopt -u nullglob
+}
+
 shopt -s nullglob
 for sgdir in "$FS25_SAVEGAME_DIR"/savegame[0-9]* ; do
     name="$(basename "$sgdir")"
-    rm -rf "$MY_GAMES_DIR/$name"
-    ln -s "$sgdir" "$MY_GAMES_DIR/$name"
-    log "linked savegame: $name"
+    [[ "$name" =~ ^savegame[0-9]+$ ]] || continue   # skip savegame1_pre-restore-* etc
+    wine_save="$MY_GAMES_DIR/$name"
+    if [[ -d "$wine_save" && ! -L "$wine_save" && -n "$(ls -A "$wine_save" 2>/dev/null)" ]]; then
+        log "savegame $name: retaining existing Wine-prefix data"
+    else
+        rm -rf "$wine_save"
+        mkdir -p "$wine_save"
+        if [[ -n "$(ls -A "$sgdir" 2>/dev/null)" ]]; then
+            cp -a "$sgdir/." "$wine_save/"
+            log "savegame $name: seeded from host volume ($(ls "$wine_save" | wc -l) files)"
+        else
+            log "savegame $name: created empty dir in Wine prefix"
+        fi
+    fi
 done
 
 # Dedicated-server config XMLs
@@ -113,8 +144,13 @@ log "starting Xvfb on $DISPLAY"
 Xvfb "$DISPLAY" -screen 0 1280x720x24 -nolisten tcp &
 XVFB_PID=$!
 
-trap 'log "shutting down"; kill "${WEBUI_PID:-0}" "${GAME_PID:-0}" "${FORWARD_HTTP_PID:-0}" "${FORWARD_HTTPS_PID:-0}" "${STEAM_PID:-0}" "${VNC_PID:-0}" 2>/dev/null || true; \
-      kill "$XVFB_PID" 2>/dev/null || true' INT TERM EXIT
+shutdown_handler() {
+    log "shutting down"
+    kill "${WEBUI_PID:-0}" "${GAME_PID:-0}" "${FORWARD_HTTP_PID:-0}" "${FORWARD_HTTPS_PID:-0}" "${STEAM_PID:-0}" "${VNC_PID:-0}" 2>/dev/null || true
+    kill "$XVFB_PID" 2>/dev/null || true
+    sync_saves_to_host
+}
+trap shutdown_handler INT TERM EXIT
 
 for i in {1..30}; do
     xdpyinfo -display "$DISPLAY" >/dev/null 2>&1 && break

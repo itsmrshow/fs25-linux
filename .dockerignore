@@ -3,19 +3,27 @@
 .env.*
 
 # Runtime volumes
+backup/
 backups/
 game/
 logs/
 mods/
 proton/
 proton_pfx/
+proton_pfx.backup.*/
+proton_pfx.old.*/
+proton_pfx_webui/
 savegame/
 steam-client/
 steamcmd-config/
 wineprefix/
 
-# Local-only files
+# Local-only files / tooling state
 .antigravitycli/
+.claude/
+.crush/
+.omc/
+.serena/
 ACTIVE_CONTEXT.md
 *.log
 

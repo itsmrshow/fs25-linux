@@ -16,6 +16,7 @@ proton_pfx.old.*/
 proton_pfx_webui/
 wineprefix/
 backups/
+backup/ 
 
 # Local-only scratch/state
 .antigravitycli/
@@ -28,3 +29,8 @@ steamclient_stub.so
 # Editor and OS noise
 .DS_Store
 Thumbs.db
+
+.claude/
+.omc/
+.crush/
+.serena/
