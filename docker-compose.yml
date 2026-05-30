@@ -18,14 +18,27 @@ services:
     container_name: "${FS25_CONTAINER_NAME:-fs25-linux}"
     restart: unless-stopped
     privileged: true
+    # Give the in-container steam user (uid/gid 1000) access to the host iGPU render
+    # nodes. The game server itself uses NullConsoleDevice (no rendering), but the
+    # Steam client's steamwebhelper and any future tooling may need /dev/dri access.
+    # renderD128 is gid 109 (render); card1 is gid 44 (video) on this host.
+    group_add:
+      - "109"
+      - "44"
     environment:
       STEAM_USERNAME: "${STEAM_USERNAME:?set STEAM_USERNAME in .env}"
-      # Set to '+validate' for the first download or after suspected corruption.
-      # Leave empty for fast incremental updates on subsequent boots.
+      # First run: set to "+validate" to force a hash check. Subsequent runs:
+      # leave empty for fast incremental updates.
       STEAMCMD_VALIDATE: "${STEAMCMD_VALIDATE:-}"
       # Public builds support real Steam client mode only.
       STEAM_USE_REAL_CLIENT: "1"
       TZ: "${TZ:-America/New_York}"
+      # Proton version to use (empty = auto-pick newest).
+      FS25_PROTON_VERSION: "${FS25_PROTON_VERSION:-}"
+      # Secondary Proton version to download for testing.
+      # For GE-Proton use "ge" (default), for Valve Proton use "valve".
+      SECOND_PROTON_VERSION: "${FS25_SECOND_PROTON_VERSION:-}"
+      SECOND_PROTON_SOURCE: "${FS25_SECOND_PROTON_SOURCE:-ge}"
     volumes:
       - ./steamcmd-config:/data/steamcmd-config
       - ./game:/data/game
@@ -39,7 +52,6 @@ services:
       - "${FS25_GAME_PORT:-10823}:10823/tcp"
       - "${FS25_GAME_PORT:-10823}:10823/udp"
       - "${FS25_WEB_PORT:-8076}:8080/tcp"
-      - "${FS25_WEB_TLS_PORT:-8443}:8443/tcp"
       # VNC for headless Steam GUI login
       - "${FS25_VNC_PORT:-5900}:5900/tcp"
     deploy:

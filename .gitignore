@@ -11,6 +11,9 @@ steam-client/
 steamcmd-config/
 proton/
 proton_pfx/
+proton_pfx.backup.*/
+proton_pfx.old.*/
+proton_pfx_webui/
 wineprefix/
 backups/
 

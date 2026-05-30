@@ -43,10 +43,18 @@ if [[ ! -L "$HOME/.local/share/Steam" ]]; then
     log "Linked $HOME/.local/share/Steam -> $PERSISTENT_STEAM/Steam"
 fi
 
-# Pick newest GE-Proton version present on the volume.
-GE_INSTALL_PATH="$(ls -dt "$PROTON_DIR"/GE-Proton* 2>/dev/null | head -1)"
-[[ -n "$GE_INSTALL_PATH" && -x "$GE_INSTALL_PATH/proton" ]] \
-    || die "no GE-Proton found in $PROTON_DIR — run: docker compose run --rm fs25-linux init"
+# Pick the requested Proton version (FS25_PROTON_VERSION), falling back to newest.
+PROTON_VERSION="${FS25_PROTON_VERSION:-}"
+if [[ -n "$PROTON_VERSION" ]]; then
+    GE_INSTALL_PATH="$PROTON_DIR/$PROTON_VERSION"
+    if [[ ! -x "$GE_INSTALL_PATH/proton" ]]; then
+        die "requested Proton version $PROTON_VERSION not found at $GE_INSTALL_PATH/proton"
+    fi
+else
+    GE_INSTALL_PATH="$(ls -dt "$PROTON_DIR"/GE-Proton* "$PROTON_DIR"/proton-* 2>/dev/null | head -1)"
+    [[ -n "$GE_INSTALL_PATH" && -x "$GE_INSTALL_PATH/proton" ]] \
+        || die "no Proton found in $PROTON_DIR — run: docker compose run --rm fs25-linux init"
+fi
 PROTON_BIN="$GE_INSTALL_PATH/proton"
 log "proton: $GE_INSTALL_PATH"
 
@@ -127,6 +135,13 @@ if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
     log "started DBus session bus at $DBUS_SESSION_BUS_ADDRESS"
 fi
 
+# Truncate the Steam UI login log before launching Steam. It is persistent and
+# otherwise retains the PREVIOUS boot's "SetLoginState: Success" line, which made
+# the readiness gate below pass in ~1s — launching the game server before Steam
+# finished authenticating, so Steam denied appID 2300320 and the server crashed.
+STEAM_LOGIN_LOG="/data/steam-client/.steam/debian-installation/logs/steamui_login.txt"
+: > "$STEAM_LOGIN_LOG" 2>/dev/null || true
+
 log "starting Steam GUI client in the background"
 STEAM_LAUNCHER="/data/steam-client/.steam/debian-installation/steam.sh"
 if [[ -x "$STEAM_LAUNCHER" ]]; then
@@ -186,7 +201,6 @@ else
     warn "  steam_api64.dll missing under $SERVER_EXE_DIR"
 fi
 
-STEAM_LOGIN_LOG="/data/steam-client/.steam/debian-installation/logs/steamui_login.txt"
 log "waiting up to 90 seconds for Steam login/session readiness"
 for i in {1..90}; do
     if [[ -f "$LOGINUSERS_VDF" ]] \
@@ -207,6 +221,24 @@ for i in {1..90}; do
     [[ $i -eq 90 ]] && warn "Steam login/session readiness was not confirmed; continuing anyway"
 done
 
+# ── Ensure steamclient64.dll is present in the Wine prefix ────────────────────
+# FarmingSimulator2025Game.exe (spawned by the manager) loads this DLL from
+# C:\Program Files (x86)\Steam\ inside the Wine prefix. GE-Proton normally
+# copies it from its legacycompat/ dir during prefix init, but that dir is
+# not pre-populated — we symlink it directly as a reliable fallback.
+WINE_STEAM_DIR="$STEAM_COMPAT_DATA_PATH/pfx/drive_c/Program Files (x86)/Steam"
+WINE_STEAM_DLL="$WINE_STEAM_DIR/steamclient64.dll"
+STEAM_CLIENT_DLL="/data/steam-client/.steam/debian-installation/steamclient64.dll"
+if [[ -f "$WINE_STEAM_DLL" ]]; then
+    log "steamclient64.dll already present in Wine prefix"
+elif [[ -f "$STEAM_CLIENT_DLL" ]]; then
+    mkdir -p "$WINE_STEAM_DIR"
+    ln -sf "$STEAM_CLIENT_DLL" "$WINE_STEAM_DLL"
+    log "linked steamclient64.dll into Wine prefix C:\\Program Files (x86)\\Steam\\"
+else
+    warn "steamclient64.dll missing — game child process may fail to load Steam bridge"
+fi
+
 # Start TCP forwarders to allow access to Web panel from outside the container
 log "starting TCP port forwarders"
 python3 /usr/local/bin/scripts/tcp-forward.py 8080 8081 >/dev/null 2>&1 &
@@ -214,10 +246,15 @@ FORWARD_HTTP_PID=$!
 python3 /usr/local/bin/scripts/tcp-forward.py 8443 8445 >/dev/null 2>&1 &
 FORWARD_HTTPS_PID=$!
 
-# Define dedicatedServer.exe path
+# dedicatedServer.exe is the manager: it serves the web panel AND spawns/stops the
+# game server (FarmingSimulator2025Game.exe) itself when an admin starts a savegame
+# from the panel. We must NOT launch the game server ourselves — doing so leaves an
+# orphan the manager kills on admin login, after which its own spawn fails. We launch
+# only the manager, with the full Steam environment so the game server it spawns
+# inherits working Steam auth (appID 2300320). It runs in this same prefix.
 WEBUI_EXE_PATH="$STEAM_INSTALL_DIR/dedicatedServer.exe"
 
-log "launching FS25 Dedicated Server Web UI via GE-Proton"
+log "launching FS25 Dedicated Server manager (web panel + game server) via GE-Proton"
 cd "$STEAM_INSTALL_DIR"
 STEAM_COMPAT_DATA_PATH="$STEAM_COMPAT_DATA_PATH" \
 STEAM_COMPAT_CLIENT_INSTALL_PATH="$GE_INSTALL_PATH" \
@@ -228,30 +265,13 @@ WINEDLLOVERRIDES="$DLL_OVERRIDES" \
 SteamAppId=2300320 \
 SteamGameId=2300320 \
 UMU_ID=0 \
+WINEFSYNC=0 \
+WINEESYNC=0 \
 "$PROTON_BIN" run "$(basename "$WEBUI_EXE_PATH")" &
 WEBUI_PID=$!
 
-log "waiting 5 seconds for Web UI to initialize..."
-sleep 5
-
-cd "$(dirname "$SERVER_EXE_PATH")"
-log "launching FS25 game server via GE-Proton"
-log "FS25 log -> $MY_GAMES_DIR/log.txt"
-
-STEAM_COMPAT_DATA_PATH="$STEAM_COMPAT_DATA_PATH" \
-STEAM_COMPAT_CLIENT_INSTALL_PATH="$GE_INSTALL_PATH" \
-STEAM_COMPAT_INSTALL_PATH="$(dirname "$SERVER_EXE_PATH")" \
-PROTON_NO_SANDBOX=1 \
-PROTON_USE_WINED3D=1 \
-WINEDLLOVERRIDES="$DLL_OVERRIDES" \
-SteamAppId=2300320 \
-SteamGameId=2300320 \
-UMU_ID=0 \
-"$PROTON_BIN" run "$(basename "$SERVER_EXE_PATH")" -server &
-GAME_PID=$!
-
-# Wait on Web UI process to keep container running
+# Wait on the manager process to keep the container running.
 wait "$WEBUI_PID"
 EXIT_CODE=$?
-log "Web UI exited with code $EXIT_CODE"
+log "Dedicated Server manager exited with code $EXIT_CODE"
 exit "$EXIT_CODE"
