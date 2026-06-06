@@ -8,6 +8,7 @@ This guide starts from a clean Linux host with Docker installed.
 - A Steam account that owns Farming Simulator 25
 - Enough disk space for FS25, Proton, saves, and mods. Plan for at least 70 GB.
 - Open host ports for game/admin access, or custom ports in `.env`
+- Firewall, VPN, or trusted-LAN controls for Web UI, VNC, and noVNC access
 
 ## 1. Clone and Initialize
 
@@ -51,8 +52,8 @@ are written to `steamcmd-config/`, which is ignored by git.
 ```
 
 The first boot downloads GE-Proton, downloads FS25 through SteamCMD, initializes
-the Proton prefix, starts Steam, starts the Dedicated Server Web UI, and starts
-`FarmingSimulator2025Game.exe -server`.
+the Proton prefix, starts Steam, and starts the Dedicated Server Web UI manager
+`dedicatedServer.exe`.
 
 ## 4. Complete Steam Login if Needed
 
@@ -65,7 +66,19 @@ http://<server-ip>:6080
 If Steam asks for login, sign in with the same account from `.env`. This creates
 the Steam client session used by Proton to provide auth tickets to FS25.
 
-## 5. Verify
+## 5. Start A Savegame From The Web UI
+
+Open the FS25 web admin panel:
+
+```text
+http://<server-ip>:8076
+```
+
+Sign in with the admin password from `savegame/dedicatedServer.xml`, then start
+or load a savegame. This causes `dedicatedServer.exe` to spawn
+`FarmingSimulator2025Game.exe -server`.
+
+## 6. Verify
 
 ```bash
 ./fs25ctl.sh verify
@@ -83,14 +96,5 @@ Verification checks:
 - latest FS25 log contains `Started network game (10823)`
 - latest FS25 log has no known auth/startup error markers
 
-## 6. Open Web UI
-
-Default URLs:
-
-```text
-http://<server-ip>:8076
-https://<server-ip>:8443
-```
-
-The initial admin password is controlled by your FS25 dedicated server config in
-`savegame/dedicatedServer.xml`.
+VNC and noVNC expose the Steam desktop. Restrict ports `5900` and `6080` before
+using this on an internet-facing host.

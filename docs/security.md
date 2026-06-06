@@ -1,5 +1,7 @@
 # Security Notes
 
+Also see the top-level `SECURITY.md` and `docs/release-checklist.md`.
+
 ## Secrets and Local State
 
 Do not commit:
@@ -12,8 +14,10 @@ Do not commit:
 - `mods/`
 - `proton/`
 - `proton_pfx/`
+- `proton_pfx_webui/`
 - `logs/`
 - `backup/`
+- `backups/`
 
 These paths are ignored by `.gitignore`.
 
@@ -26,6 +30,10 @@ local volumes.
 Treat `steamcmd-config/` and `steam-client/` as sensitive. Back them up only to
 places you trust.
 
+If Steam session files, FS25 admin passwords, or other secrets are found in Git
+history, rotate them even if the files are later removed. If they are found in a
+Docker layer, rebuild from a clean context and rotate affected credentials.
+
 ## Network Exposure
 
 Default ports bind on all host interfaces. If your host is internet-facing, put
@@ -33,7 +41,6 @@ firewall rules in front of:
 
 - `10823/tcp+udp`
 - `8076/tcp`
-- `8443/tcp`
 - `5900/tcp`
 - `6080/tcp`
 
@@ -49,3 +56,12 @@ Change it before exposing the Web UI beyond a trusted LAN.
 
 `./fs25ctl.sh backup` archives `savegame/` and `mods/`. Review where backups are
 stored and copied; savegames may contain player identifiers and server metadata.
+
+## Public Release
+
+Before publishing source, archives, screenshots, logs, or images, follow
+`docs/release-checklist.md`. The public repo should contain automation only, not
+FS25 files, Steam state, savegames, mods, private XML config, logs, or backups.
+
+Recommended default: publish source and build instructions, and let end users
+build locally instead of distributing a public prebuilt image.

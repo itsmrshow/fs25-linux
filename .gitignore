@@ -16,7 +16,35 @@ proton_pfx.old.*/
 proton_pfx_webui/
 wineprefix/
 backups/
-backup/ 
+backup/
+screenshots/
+__pycache__/
+
+# Belt-and-suspenders private runtime artifacts
+config.vdf
+loginusers.vdf
+ssfn*
+*.pem
+*.key
+*.log
+*.pid
+*.tmp
+*.bak
+*.bak_*
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.zip
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.cache
+*.dmp
+*.mdmp
+crash*
+*screenshot*.png
 
 # Local-only scratch/state
 .antigravitycli/
@@ -29,8 +57,16 @@ steamclient_stub.so
 # Editor and OS noise
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*.orig
 
 .claude/
 .omc/
 .crush/
 .serena/
+AGENTS.md
+CLAUDE.md
+GEMINI.md

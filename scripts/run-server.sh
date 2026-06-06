@@ -191,7 +191,7 @@ STEAM_PID=$!
 log "--------------------------------------------------------------------------------"
 log "STEAM CLIENT LAUNCHED IN THE BACKGROUND."
 log "On first boot, connect via noVNC/VNC and complete the Steam login if prompted."
-log "Account: $STEAM_USERNAME"
+log "Steam account configured (redacted)."
 log "--------------------------------------------------------------------------------"
 
 log "linking Proton to the real Steam client library"

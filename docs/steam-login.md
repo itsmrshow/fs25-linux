@@ -63,6 +63,10 @@ Linux Steam client library.
 docker compose logs -f fs25-linux
 ```
 
+`./fs25ctl.sh verify` is a full runtime check, not just a web-panel check. It
+expects a savegame to have been started from the FS25 web UI so that
+`FarmingSimulator2025Game.exe -server` is running and port `10823` is active.
+
 Inside the container, the expected bridge path is:
 
 ```bash

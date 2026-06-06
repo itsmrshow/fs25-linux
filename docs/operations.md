@@ -52,7 +52,7 @@ If files may be corrupted or Steam changed a depot, run the slower validation:
 ./fs25ctl.sh backup
 ```
 
-Backups are written to `backup/` and include `savegame/` and `mods/`.
+Backups are written to `backups/` and include `savegame/` and `mods/`.
 
 ## Shell Access
 

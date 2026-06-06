@@ -47,7 +47,7 @@ fi
 [[ -n "$STEAM_USERNAME" ]] || die "no username given"
 
 # --- interactive steamcmd login ---------------------------------------
-say "starting steamcmd as user '$STEAM_USERNAME'"
+say "starting steamcmd for the configured Steam account"
 say "you will be prompted for your Steam password and one Steam Guard code"
 say "(the password is NOT stored anywhere; only the sentry file is kept)"
 echo
@@ -59,17 +59,18 @@ echo
 # to uid 1000 so the runtime container (which runs as the steam user) can
 # read them.
 docker run --rm -it \
+    -e STEAM_USERNAME="$STEAM_USERNAME" \
     -v "$(pwd)/steamcmd-config:/root/.local/share/Steam" \
     --entrypoint bash \
-    steamcmd/steamcmd:debian-12 -c "
+    steamcmd/steamcmd:debian-12 -c '
         set -e
-        steamcmd +login '$STEAM_USERNAME' +quit
+        steamcmd +login "$STEAM_USERNAME" +quit
         chown -R 1000:1000 /root/.local/share/Steam
         chmod 600 /root/.local/share/Steam/config/config.vdf 2>/dev/null || true
         chmod 600 /root/.local/share/Steam/ssfn* 2>/dev/null || true
         ls -la /root/.local/share/Steam/config/config.vdf
         ls -la /root/.local/share/Steam/ssfn* 2>/dev/null || echo '(no ssfn file — common with mobile-app Guard; sentry still persisted)'
-    "
+    '
 
 # --- sanity-check the artifacts landed --------------------------------
 if [[ ! -s steamcmd-config/config/config.vdf ]]; then
@@ -80,7 +81,9 @@ fi
 if [[ -f .env ]]; then
     # Preserve any other vars; replace STEAM_USERNAME line in-place.
     if grep -q '^STEAM_USERNAME=' .env ; then
-        sed -i "s|^STEAM_USERNAME=.*|STEAM_USERNAME=$STEAM_USERNAME|" .env
+        tmp_env="$(mktemp)"
+        awk -v user="$STEAM_USERNAME" 'BEGIN{done=0} /^STEAM_USERNAME=/ && !done {print "STEAM_USERNAME=" user; done=1; next} {print}' .env > "$tmp_env"
+        mv "$tmp_env" .env
     else
         printf "STEAM_USERNAME=%s\n" "$STEAM_USERNAME" >> .env
     fi
@@ -91,7 +94,6 @@ STEAMCMD_VALIDATE=
 TZ=America/New_York
 FS25_GAME_PORT=10823
 FS25_WEB_PORT=8076
-FS25_WEB_TLS_PORT=8443
 FS25_VNC_PORT=5900
 FS25_NOVNC_PORT=6080
 EOF
@@ -99,7 +101,7 @@ fi
 
 echo
 say "preseed complete"
-say "  credentials -> $(pwd)/steamcmd-config/"
-say "  STEAM_USERNAME=$STEAM_USERNAME written to $(pwd)/.env"
+say "  SteamCMD session files were written to steamcmd-config/"
+say "  STEAM_USERNAME was written to .env"
 echo
 say "next: docker compose up -d  (then: docker compose logs -f fs25-linux)"

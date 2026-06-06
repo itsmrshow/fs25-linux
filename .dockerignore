@@ -14,9 +14,11 @@ proton_pfx.backup.*/
 proton_pfx.old.*/
 proton_pfx_webui/
 savegame/
+screenshots/
 steam-client/
 steamcmd-config/
 wineprefix/
+__pycache__/
 
 # Local-only files / tooling state
 .antigravitycli/
@@ -25,7 +27,37 @@ wineprefix/
 .omc/
 .serena/
 ACTIVE_CONTEXT.md
+AGENTS.md
+CLAUDE.md
+GEMINI.md
 *.log
+.vscode/
+.idea/
+*.swp
+*.swo
+*.pid
+*.tmp
+*.bak
+*.bak_*
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.zip
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.pem
+*.key
+*.cache
+*.dmp
+*.mdmp
+crash*
+*screenshot*.png
+config.vdf
+loginusers.vdf
+ssfn*
 
 # Experimental/private binaries not used by the public image
 steamclient64-stub.dll

@@ -83,8 +83,9 @@ verify_stack() {
         || die "unexpected Steam bridge path"
 
     log "checking Steam login cache"
-    docker exec fs25-linux grep -n "${STEAM_USERNAME:-}" /data/steam-client/.steam/debian-installation/config/loginusers.vdf \
+    docker exec fs25-linux grep -q "${STEAM_USERNAME:-}" /data/steam-client/.steam/debian-installation/config/loginusers.vdf \
         || die "Steam login cache missing expected account"
+    log "Steam login cache contains expected account"
 
     log "checking FS25 processes"
     docker exec fs25-linux bash -lc "ps -ef | grep -E 'FarmingSimulator2025Game|dedicatedServer' | grep -v grep"
@@ -146,12 +147,12 @@ case "$cmd" in
     update)
         require_docker
         $COMPOSE run --rm fs25-linux steamcmd-download
-        $COMPOSE up -d --force-recreate fs25-linux novnc
+        $COMPOSE up -d fs25-linux novnc
         ;;
     validate)
         require_docker
         STEAMCMD_VALIDATE=+validate $COMPOSE run --rm fs25-linux steamcmd-download
-        $COMPOSE up -d --force-recreate fs25-linux novnc
+        $COMPOSE up -d fs25-linux novnc
         ;;
     verify)
         if [[ -f .env ]]; then
